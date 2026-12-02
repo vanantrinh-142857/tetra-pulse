@@ -1,35 +1,49 @@
 // ===== MODULE: PAD — tay cầm cảm ứng: hình vẽ (canvas) + vùng chạm. Phụ thuộc: I18N =====
-// API: Pad.hit(x, y) -> tên nút | null · Pad.setDown(name, on) · Pad.draw(ctx, state)
-// Tên nút: left right up down rotate rotateCCW hold ghost.  Tọa độ theo sân khấu 1080×2400.
-// Vùng chạm CỐ Ý lớn hơn hình vẽ: trên điện thoại nút 76 px chỉ còn ~27 px, quá nhỏ để bấm.
+// API: Pad.setLayout(size, hand) · Pad.hit(x, y) -> tên nút | null · Pad.setDown(name, on) · Pad.draw(ctx, state)
+//      Pad.cs (tỉ lệ thu nhỏ sân chơi) · Pad.top (mép trên vùng tay cầm) · Pad.SIZES
+// Tên nút: left right up down rotate hold ghost.  Tọa độ theo sân khấu 1080×2400.
+// Cỡ tay cầm: S = như cũ · L = sân chơi 90%, nút to · XL = sân chơi 84%, nút to hơn.
+// Xoay ngược không còn nút cảm ứng (dùng phím Z trên bàn phím). Vùng chạm CỐ Ý lớn hơn hình vẽ.
 (function (root) {
   const t = k => root.I18N.t(k);
-  const TOP = 2150;                                   // mép trên vùng tay cầm
-  const DPAD = { x: 250, y: 2266, dead: 26 };         // tâm chữ thập, bán kính vùng chết
-  const ACTIONS = {                                   // nút tròn bên phải: tâm + bán kính vẽ
-    hold: { x: 778, y: 2212, r: 42 },
-    rotate: { x: 925, y: 2262, r: 62 },
-    rotateCCW: { x: 800, y: 2326, r: 46 }
+  const SIZES = {
+    S: { cs: 1, arm: 76, rot: 62, hold: 42 },
+    L: { cs: 0.90, arm: 124, rot: 105, hold: 66 },
+    XL: { cs: 0.84, arm: 150, rot: 125, hold: 80 }
   };
-  const PILL = { x: 425, y: 2262, w: 230, h: 64 };    // nút bật/tắt điểm rơi
-  const REACH = 42;                                   // chạm cách mép nút tối đa bấy nhiêu px vẫn tính
+  const REACH = 48;                                   // chạm cách mép nút tối đa bấy nhiêu px vẫn tính
+  const PILL = { x: 425, y: 2300, w: 230, h: 64 };    // nút bật/tắt điểm rơi (luôn ở giữa, sát đáy)
   const down = {};
+  let L = null;                                       // hình học hiện hành
+
+  function setLayout(size, hand) {
+    const p = SIZES[size] || SIZES.L, top = Math.round(2150 * p.cs), H = 2400 - top;
+    const cy = top + H / 2 - 6, X = x => hand === 'L' ? 1080 - x : x;
+    const ry = cy + H * 0.06, rx = 1080 - 40 - p.rot;
+    L = {
+      cs: p.cs, top, arm: p.arm,
+      dpad: { x: X(60 + 1.5 * p.arm), y: cy },
+      rotate: { x: X(rx), y: ry, r: p.rot },
+      hold: { x: X(rx - (p.rot + p.hold) * 1.45), y: ry - p.rot * 0.85, r: p.hold },
+      mirror: hand === 'L'
+    };
+  }
+  setLayout('L', 'R');
 
   function hit(x, y) {
-    if (y < TOP) return null;
-    if (x >= PILL.x - 20 && x <= PILL.x + PILL.w + 20 && y >= PILL.y - 20 && y <= PILL.y + PILL.h + 40) return 'ghost';
-    if (x < 400) {
-      const dx = x - DPAD.x, dy = y - DPAD.y;
-      if (Math.hypot(dx, dy) < DPAD.dead) return null;
+    if (y < L.top) return null;
+    if (x >= PILL.x - 24 && x <= PILL.x + PILL.w + 24 && y >= PILL.y - 24) return 'ghost';
+    const dx = x - L.dpad.x, dy = y - L.dpad.y, dd = Math.hypot(dx, dy);
+    if (dd <= 1.5 * L.arm + 70) {
+      if (dd < L.arm * 0.35) return null;             // vùng chết ở tâm
       return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
     }
-    if (x < 690) return null;
-    let best = null, bd = Infinity;                   // nút gần nhất (chia vùng kiểu Voronoi)
-    for (const k in ACTIONS) {
-      const a = ACTIONS[k], d = Math.hypot(x - a.x, y - a.y);
+    let best = null, bd = Infinity;                   // nút gần nhất tính từ mép (nút to không bị nút nhỏ lấn)
+    for (const k of ['rotate', 'hold']) {
+      const a = L[k], d = Math.hypot(x - a.x, y - a.y) - a.r;
       if (d < bd) { bd = d; best = k; }
     }
-    return bd <= ACTIONS[best].r + REACH ? best : null;
+    return bd <= REACH ? best : null;
   }
 
   function pill(ctx, x, y, w, h) {
@@ -47,7 +61,7 @@
   }
   // Nút tròn: viền đồng (hoặc xanh ngọc cho nút chính); đang bấm thì co lại và sáng hơn
   function round(ctx, name, teal, dim) {
-    const a = ACTIONS[name], on = !!down[name], r = a.r * (on ? 0.94 : 1);
+    const a = L[name], on = !!down[name], r = a.r * (on ? 0.94 : 1);
     ctx.save();
     if (dim) ctx.globalAlpha = 0.4;
     if (teal) { ctx.shadowColor = 'rgba(45,212,191,.7)'; ctx.shadowBlur = on ? 26 : 16; }
@@ -57,8 +71,8 @@
     ctx.lineWidth = 5; ctx.strokeStyle = teal ? '#99f6e4' : '#d97706'; ctx.stroke();
     ctx.restore();
   }
-  function arrow(ctx, x, y, r, ccw) {                 // mũi tên xoay tròn; ccw = lật gương
-    ctx.save(); ctx.translate(x, y); if (ccw) ctx.scale(-1, 1);
+  function arrow(ctx, x, y, r) {                      // mũi tên xoay tròn
+    ctx.save(); ctx.translate(x, y);
     ctx.lineWidth = r * 0.3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, 0, r, -1.9, 3.5); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(r * 0.32, -r * 1.12); ctx.lineTo(r * 1.0, -r * 0.1); ctx.lineTo(-r * 0.05, -r * 0.18); ctx.closePath(); ctx.fill();
@@ -67,40 +81,44 @@
 
   function draw(ctx, st) {
     st = st || {};
+    const top = L.top, arm = L.arm, d = L.dpad;
     ctx.save();
     // khay nền mờ dần lên trên
-    const tray = ctx.createLinearGradient(0, TOP - 4, 0, TOP + 24);
+    const tray = ctx.createLinearGradient(0, top - 4, 0, top + 24);
     tray.addColorStop(0, 'rgba(5,8,16,0)'); tray.addColorStop(1, 'rgba(5,8,16,.92)');
-    ctx.fillStyle = tray; ctx.fillRect(0, TOP - 4, 1080, 2400 - TOP + 4);
+    ctx.fillStyle = tray; ctx.fillRect(0, top - 4, 1080, 2400 - top + 4);
 
-    // --- chữ thập ---
-    const cross = new Path2D('M212 2162h76v66h66v76h-66v66h-76v-66h-66v-76h66z');
-    const dg = ctx.createLinearGradient(0, 2162, 0, 2370); dg.addColorStop(0, '#3a3d48'); dg.addColorStop(1, '#14161c');
+    // --- chữ thập (vẽ theo hệ toạ độ gốc ở tâm, phóng theo bề rộng cánh) ---
+    const k = arm / 76;
+    ctx.save(); ctx.translate(d.x, d.y); ctx.scale(k, k);
+    const cross = new Path2D('M-38-104h76v66h66v76h-66v66h-76v-66h-66v-76h66z');
+    const dg = ctx.createLinearGradient(0, -104, 0, 104); dg.addColorStop(0, '#3a3d48'); dg.addColorStop(1, '#14161c');
     ctx.shadowColor = 'rgba(251,146,60,.55)'; ctx.shadowBlur = 14;
     ctx.fillStyle = dg; ctx.fill(cross); ctx.shadowBlur = 0;
     ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#d97706'; ctx.stroke(cross);
-    ctx.beginPath(); ctx.arc(250, 2266, 26, 0, Math.PI * 2); ctx.fillStyle = '#0b0d12'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#52525b'; ctx.stroke();
-    const tri = (d, pts) => { ctx.fillStyle = down[d] ? '#ffffff' : '#fde7c8'; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.lineTo(pts[2], pts[3]); ctx.lineTo(pts[4], pts[5]); ctx.closePath(); ctx.fill(); };
-    tri('up', [250, 2186, 228, 2216, 272, 2216]);
-    tri('down', [250, 2346, 228, 2316, 272, 2316]);
-    tri('left', [170, 2266, 200, 2244, 200, 2288]);
-    tri('right', [330, 2266, 300, 2244, 300, 2288]);
-    label(ctx, '↑ ' + t('pad_up'), 84, 2178, '#fde7c8');
-    label(ctx, '↓ ' + t('pad_down'), 84, 2352, '#fde7c8');
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fillStyle = '#0b0d12'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#52525b'; ctx.stroke();
+    const tri = (n, pts) => { ctx.fillStyle = down[n] ? '#ffffff' : '#fde7c8'; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.lineTo(pts[2], pts[3]); ctx.lineTo(pts[4], pts[5]); ctx.closePath(); ctx.fill(); };
+    tri('up', [0, -80, -22, -50, 22, -50]);
+    tri('down', [0, 80, -22, 50, 22, 50]);
+    tri('left', [-80, 0, -50, -22, -50, 22]);
+    tri('right', [80, 0, 50, -22, 50, 22]);
+    ctx.restore();
+    const fs = Math.max(17, arm * 0.2);
+    label(ctx, '↑ ' + t('pad_up'), d.x - arm, d.y - arm, '#fde7c8', fs);
+    label(ctx, '↓ ' + t('pad_down'), d.x - arm, d.y + arm, '#fde7c8', fs);
 
-    // --- nút hành động ---
-    round(ctx, 'hold', false, st.holdOk === false);
-    ctx.save(); if (st.holdOk === false) ctx.globalAlpha = 0.4;
+    // --- nút hành động: biểu tượng ở trên, chữ nằm trong nút ---
+    const h = L.hold, ro = L.rotate, holdDim = st.holdOk === false;
+    round(ctx, 'hold', false, holdDim);
+    ctx.save(); if (holdDim) ctx.globalAlpha = 0.4;
+    const hk = h.r / 42, hy = h.y - h.r * 0.18;
     ctx.fillStyle = '#fde7c8';
-    [[760, 2195], [779, 2195], [779, 2214]].forEach(([x, y]) => { ctx.beginPath(); ctx.rect(x, y, 16, 16); ctx.fill(); });
+    [[-18, -17], [1, -17], [1, 2]].forEach(([x, y]) => ctx.fillRect(h.x + x * hk, hy + y * hk, 16 * hk, 16 * hk));
+    label(ctx, t('hold'), h.x, h.y + h.r * 0.5, holdDim ? '#94a3b8' : '#fcd38d', Math.max(14, h.r * 0.28));
     ctx.restore();
     round(ctx, 'rotate', true);
-    ctx.strokeStyle = ctx.fillStyle = '#ecfeff'; arrow(ctx, ACTIONS.rotate.x, ACTIONS.rotate.y, 27, false);
-    round(ctx, 'rotateCCW', false);
-    ctx.strokeStyle = ctx.fillStyle = '#fde7c8'; arrow(ctx, ACTIONS.rotateCCW.x, ACTIONS.rotateCCW.y, 21, true);
-    label(ctx, t('hold'), 698, 2202, st.holdOk === false ? '#64748b' : '#fcd38d');
-    label(ctx, t('rotate_back'), 706, 2318, '#fcd38d');
-    label(ctx, t('rotate'), 925, 2346, '#99f6e4');
+    ctx.strokeStyle = ctx.fillStyle = '#ecfeff'; arrow(ctx, ro.x, ro.y - ro.r * 0.12, ro.r * 0.4);
+    label(ctx, t('rotate'), ro.x, ro.y + ro.r * 0.62, '#ecfeff', Math.max(14, ro.r * 0.28));
 
     // --- nút điểm rơi + thông tin lời nguyền ---
     const on = !!down.ghost;
@@ -111,9 +129,12 @@
     ctx.beginPath(); ctx.arc(PILL.x + 37, PILL.y + 32, 11, 0, Math.PI * 2); ctx.fillStyle = st.locked ? '#ef4444' : lit ? '#2dd4bf' : '#475569'; ctx.fill();
     label(ctx, t('pad_ghost'), PILL.x + 65, PILL.y + 26, '#e2e8f0', 21, 'left');
     label(ctx, st.locked ? t('locked') : lit ? t('on') : t('off'), PILL.x + 65, PILL.y + 50, st.locked ? '#fca5a5' : lit ? '#5eead4' : '#94a3b8', 19, 'left');
-    (st.curses || []).slice(0, 4).forEach((s, i) => label(ctx, s, 540, 2178 + i * 22, '#fca5a5', 19));
+    (st.curses || []).slice(0, 4).forEach((s, i) => label(ctx, s, 540, top + 30 + i * 22, '#fca5a5', 19));
     ctx.restore();
   }
 
-  root.Pad = { hit, draw, setDown(name, on) { down[name] = !!on; }, TOP };
+  root.Pad = {
+    SIZES, setLayout, hit, draw, setDown(name, on) { down[name] = !!on; },
+    get cs() { return L.cs; }, get top() { return L.top; }
+  };
 })(window);

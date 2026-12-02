@@ -52,10 +52,12 @@
     settings: () => {
       const s = root.Store.get().settings;
       const row = (k, label) => `<div class="row"><span>${t(label)}</span><button class="chip ${s[k] ? 'on' : ''}" data-act="toggle" data-key="${k}">${s[k] ? t('on') : t('off')}</button></div>`;
+      const pick = (k, label, opts) => `<div class="row"><span>${t(label)}</span><div class="lang">${opts.map(([v, tx]) => `<button class="chip sm ${s[k] === v ? 'on' : ''}" data-act="set" data-key="${k}" data-val="${v}">${t(tx)}</button>`).join('')}</div></div>`;
       return `<div class="panel">
         <h2>${t('settings')}</h2>
         <div class="row"><span>${t('language')}</span>${langToggle()}</div>
         ${row('sound', 'sound')}${row('voice', 'voice')}${row('loops', 'loops')}${row('reduced', 'reduced_fx')}${row('ghost', 'ghost_pred')}
+        ${pick('padSize', 'pad_size', [['S', 'size_s'], ['L', 'size_l'], ['XL', 'size_xl']])}${pick('hand', 'pad_hand', [['R', 'hand_r'], ['L', 'hand_l']])}${row('vibrate', 'vibrate')}
         ${btn('back', t('back'))}
       </div>`;
     },
@@ -112,6 +114,7 @@
         const act = el.dataset.act;
         if (act === 'lang') { handlers.onLang(el.dataset.lang); return; }
         if (act === 'toggle') { handlers.onToggle(el.dataset.key); UI.show(current, lastData); return; }
+        if (act === 'set') { handlers.onSet(el.dataset.key, el.dataset.val); UI.show(current, lastData); return; }
         if (act === 'bot') { handlers.onBot(el.dataset.level); UI.show(current, lastData); return; }
         if (act === 'mode') { handlers.onMode(el.dataset.mode); return; }
         if (act === 'pick') { UI.pick(+el.dataset.i); return; }

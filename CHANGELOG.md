@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 1.2.1 – 2026-12-02
+- **PAD**: nút bấm to hơn cho điện thoại. Ba cỡ trong Cài đặt: Vừa (như cũ), **Lớn (mặc định)** — sân chơi thu 90%, XOAY ~78 px, GIỮ ~49 px, cánh chữ thập ~46 px ở màn 400 px; Rất lớn — sân chơi 84%. Vùng chạm rộng hơn hình vẽ; nút lớn không bị nút nhỏ lấn vùng.
+- Bỏ nút NGƯỢC trên cảm ứng (phím `Z` vẫn dùng được). Thêm chế độ tay trái (đảo chữ thập và nút), rung khi bấm (Android).
+- **RENDER/INPUT**: sân chơi thu theo `Pad.cs`; nút II được mở rộng vùng bấm và bám theo tỉ lệ. Cài đặt mới: `padSize`, `hand`, `vibrate`.
+
 ## 1.2.0 – 2026-12-02
 - **PAD (mới)**: tay cầm cảm ứng vẽ trên canvas — chữ thập (← → di chuyển, ↓ rơi nhanh, ↑ thả nhanh), nút XOAY, NGƯỢC, GIỮ và nút ĐIỂM RƠI. Vùng chạm lớn hơn hình vẽ: chữ thập nhận theo hướng (kéo ngón sang hướng khác được), nút bên phải nhận theo nút gần nhất. Bỏ ảnh nền nút cũ (`70_controls`).
 - **INPUT**: đa chạm (giữ ← và bấm Xoay cùng lúc); thêm phím `G` bật/tắt điểm rơi.
