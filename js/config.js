@@ -34,6 +34,24 @@
     },
     KICKS: [[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1]],
     PERKS: ['minimalist', 'greedy', 'insurance', 'magnet'],
+    // Chế độ chơi. Khóa thiếu = dùng luật gốc (classic). metric: score | timeAsc (ít là tốt) | timeDesc (nhiều là tốt)
+    MODE_ORDER: ['classic', 'sprint', 'survival', 'dig', 'storm', 'daily', 'trade', 'versus'],
+    MODES: {
+      classic: { metric: 'score' },
+      sprint: { metric: 'timeAsc', goalLines: 40, noPerks: true, noGarbage: true },
+      survival: { metric: 'timeDesc', startTime: 180000, garbageRamp: { min: 20000, step: 5000, everyMs: 30000 } },
+      dig: { metric: 'timeAsc', prefillGarbage: 10, noPerks: true, noGarbage: true },
+      storm: { metric: 'score', feverForever: true, timeLimit: 120000, noPerks: true, noGarbage: true,
+        gravity: { base: 600, factor: 0.9, stepMs: 20000, min: 60 } },
+      daily: { metric: 'score', daily: true },
+      trade: { metric: 'score', perkEvery: 10, curses: true, garbageFromAct: 2 },
+      versus: { metric: 'score', noPerks: true, noGarbage: true, noSpecials: true, versus: true }   // đấu công bằng: không ô đặc biệt/Fever, máy không đoán được hiệu ứng
+    },
+    CURSES: ['rush', 'blind', 'heavy', 'nohold'],   // lời nguyền của chế độ Đánh Đổi
+    CURSE_RUSH_MS: 10000, CURSE_HEAVY_LEVELS: 3,
+    ATTACK: [0, 0, 1, 2, 4],                          // số hàng rác gửi đối thủ theo số hàng xóa (Đấu Với Máy)
+    BOT_LEVELS: {                                      // step/think = ms giữa hai thao tác / trước khi xử lý khối mới; top+slip = xác suất chọn nước thứ 2..top
+      easy: { step: 260, think: 260, top: 3, slip: 0.5 }, normal: { step: 130, think: 120, top: 2, slip: 0.15 }, hard: { step: 55, think: 40, top: 1, slip: 0 } },
     STORAGE_KEY: 'tetra_pulse_v1'
   };
   root.CONFIG = CONFIG;

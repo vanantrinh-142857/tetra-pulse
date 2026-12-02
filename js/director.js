@@ -63,8 +63,14 @@
     GARBAGE_RISE: () => { A().sfx('garbage_rise'); A().voice('en_garbage_rise', 3, 30); F().play('garbage_rise', 540, 1940, 900, 280); F().banner('garbage_rise'); F().shake(10, 220); },
     SPEED_UP: () => A().sfx('speed_up', 0.4),
     ACT_CHANGE: e => F().text(root.I18N.t('act', { n: e.act }) + ' · ' + t(['warmup', 'acceleration', 'crisis', 'endless'][e.act - 1]), 540, 1000, '#fcd38d', 64),
-    GAME_OVER: () => {
+    ATTACK: e => F().text('▶ +' + e.n, 540, 820, '#fca5a5', 52),
+    CURSE: e => { A().sfx('garbage_warning'); F().text('☠ ' + t('curse_' + e.curse), 540, 900, '#fca5a5', 54); },
+    GAME_OVER: e => {
       A().loop('fever_loop', false); A().loop('chrono_loop', false); A().loop('danger_heartbeat', false);
+      if (e.result === 'win' || e.result === 'time') {               // kết thúc tốt: không dùng hiệu ứng thua
+        A().sfx('ui_confirm'); F().shake(6, 200); F().text(t(e.result === 'win' ? 'res_win' : 'res_time'), 540, 1150, '#fcd38d', 90);
+        return;
+      }
       A().sfx('game_over'); A().voice('en_game_over', 7, 10);
       F().play('game_over', 540, 1150, 720, 720, { layer: 'top', essential: true }); F().banner('game_over'); F().shake(18, 500);
     }

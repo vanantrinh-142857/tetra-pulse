@@ -12,6 +12,7 @@
     [[['←', 'ArrowLeft'], ['A', 'KeyA'], '/', ['→', 'ArrowRight'], ['D', 'KeyD']], 'kp_move'],
     [[['↑', 'ArrowUp'], ['W', 'KeyW'], ['X', 'KeyX']], 'kp_rotate'],
     [[['Z', 'KeyZ']], 'kp_rotate_back'],
+    [[['G', 'KeyG']], 'kp_ghost'],
     [[['↓', 'ArrowDown'], ['S', 'KeyS']], 'kp_soft'],
     [[['SPACE', 'Space']], 'kp_hard'],
     [[['C', 'KeyC'], ['SHIFT', 'ShiftLeft ShiftRight']], 'kp_hold'],
