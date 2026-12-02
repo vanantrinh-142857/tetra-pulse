@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 1.2.0 – 2026-12-02
+- **PAD (mới)**: tay cầm cảm ứng vẽ trên canvas — chữ thập (← → di chuyển, ↓ rơi nhanh, ↑ thả nhanh), nút XOAY, NGƯỢC, GIỮ và nút ĐIỂM RƠI. Vùng chạm lớn hơn hình vẽ: chữ thập nhận theo hướng (kéo ngón sang hướng khác được), nút bên phải nhận theo nút gần nhất. Bỏ ảnh nền nút cũ (`70_controls`).
+- **INPUT**: đa chạm (giữ ← và bấm Xoay cùng lúc); thêm phím `G` bật/tắt điểm rơi.
+- **Điểm rơi (ghost)**: mặc định TẮT; bật ở nút giữa tay cầm, phím `G` hoặc Cài đặt; lưu lại. Người dùng cũ cũng về mặc định tắt.
+- **Chế độ chơi (mới)**: Nước Rút, Sinh Tồn, Dọn Rác, Bão Năng Lượng, Thử Thách Hàng Ngày, Đánh Đổi (lời nguyền), Đấu Với Máy. Cổ điển giữ nguyên luật. Menu có nút CHẾ ĐỘ KHÁC.
+- **ENGINE**: tham số `mode` (đọc `CONFIG.MODES`), `pieceSeed` (chuỗi gạch riêng cho Hàng Ngày), `receiveGarbage(n)`, `forceEnd(result)`; view thêm `modeId`, `result`, `goalLines`, `timeLeft`, `garbageLeft`, `curses`, `incoming`, `piece.rot/x/y`. `view().time` là thời gian đã chơi (không tính phần vào thẳng Hồi 3 của Sinh Tồn).
+- **BOT (mới)**: máy chơi cho Đấu Với Máy, 3 mức Dễ/Thường/Khó; chỉ đi những nước tới được.
+- **STORE**: bảng xếp hạng riêng từng chế độ (`boards`), Hàng Ngày chỉ hiện hôm nay; dữ liệu Cổ điển cũ giữ nguyên.
+- **UI / RENDER / DIRECTOR / I18N**: màn chọn chế độ, thẻ bổ trợ hiện lời nguyền, màn kết quả theo chế độ, bảng đối thủ thu nhỏ + thanh rác sắp dâng, HUD theo chế độ, banner kết thúc tốt; thêm chữ VI/EN.
+- **Kiểm thử**: thêm 31 ca (chế độ, bot) — tổng 53.
+- Giới hạn đã biết: Đấu Với Máy không có ô đặc biệt/Fever (máy không đoán được hiệu ứng nổ/laser); bảng đối thủ thu nhỏ che một góc các hàng trên cùng; Hàng Ngày: ô đặc biệt có thể lệch nhẹ sau khi vào Fever (chuỗi loại gạch thì giống nhau).
+
 ## 1.1.0 – 2026-11-22
 - **INPUT**: thêm WASD (A/D di chuyển, W xoay, S rơi nhanh), Enter, phím 1–3; không chặn Ctrl/Alt/Cmd + phím (giữ F5, Ctrl+R…).
 - **UI**: thêm `pick(i)` / `confirm()` dùng chung cho chuột và phím; hiện số phím trên thẻ bổ trợ (chỉ máy có chuột); thêm thẻ quảng cáo ở menu và màn game over.

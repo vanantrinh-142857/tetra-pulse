@@ -18,6 +18,9 @@
   function create(opts) {
     opts = opts || {};
     const rnd = opts.random || (opts.seed != null ? mulberry32(opts.seed) : Math.random);
+    const M = C.MODES[opts.mode || 'classic'] || C.MODES.classic;
+    // Chuỗi gạch riêng (Hàng Ngày): mọi người cùng ngày nhận cùng một chuỗi, không lệch theo cách chơi
+    const rndBag = opts.pieceSeed != null ? mulberry32(opts.pieceSeed) : rnd;
     const g = {
       board: Array.from({ length: H }, () => Array(W).fill(null)),
       bag: [], piece: null, next: null, hold: null, canHold: true,
@@ -27,6 +30,8 @@
       garbageTimer: 0, garbagePending: false, garbageWarned: false,
       perks: { minimalist: false, greedy: false, magnet: false, insurance: false },
       perkOffer: null, mode: 'play', clearing: null, resumeStage: null,
+      modeId: opts.mode || 'classic', result: null, t0: M.startTime || 0, incoming: 0,
+      curses: { rush: false, blind: false, heavy: false, nohold: false }, perkCurse: null,
       stats: { pieces: 0, quads: 0, maxCombo: 0, specials: 0 },
       events: []
     };
@@ -39,16 +44,31 @@
     const rowEmpty = r => g.board[r].every(c => !c);
     const stackHeight = () => { for (let r = 0; r < H; r++) if (!rowEmpty(r)) return H - r; return 0; };
     const act = () => { let a = 1; C.ACTS.forEach((t, i) => { if (g.time >= t) a = i + 1; }); return a; };
-    const gravityMs = () => Math.max(C.GRAVITY.min, C.GRAVITY.base * Math.pow(C.GRAVITY.factor, g.speedLevel));
+    const GR = M.gravity || C.GRAVITY;
+    const gravityMs = () => Math.max(GR.min, GR.base * Math.pow(GR.factor, g.speedLevel + (g.curses.heavy ? C.CURSE_HEAVY_LEVELS : 0)));
+    const played = () => g.time - g.t0;
+    const garbageFrom = () => M.garbageFromAct || C.GARBAGE_FROM_ACT;
+    const garbageOn = () => !M.noGarbage && act() >= garbageFrom();
+    const perkEvery = () => M.perkEvery || C.PERK_EVERY;
+    // Chu kỳ hàng rác: có thể rút ngắn dần theo thời gian (Sinh Tồn) hoặc do lời nguyền
+    function garbageEvery() {
+      let ms = C.GARBAGE_EVERY_MS;
+      if (M.garbageRamp) ms = Math.max(M.garbageRamp.min, ms - M.garbageRamp.step * Math.floor(played() / M.garbageRamp.everyMs));
+      if (g.curses.rush) ms = Math.max(15000, ms - C.CURSE_RUSH_MS);
+      return ms;
+    }
 
     function takeFromBag() {
       if (!g.bag.length) {
         g.bag = Object.keys(C.SHAPES);
-        for (let i = g.bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [g.bag[i], g.bag[j]] = [g.bag[j], g.bag[i]]; }
+        for (let i = g.bag.length - 1; i > 0; i--) { const j = Math.floor(rndBag() * (i + 1)); [g.bag[i], g.bag[j]] = [g.bag[j], g.bag[i]]; }
       }
       const type = g.bag.pop();
-      const rate = g.fever > 0 ? 1 : C.SPECIAL_RATE;
-      const special = rnd() < rate ? { idx: Math.floor(rnd() * 4), kind: C.SPECIAL_KINDS[Math.floor(rnd() * 4)] } : null;
+      const rate = M.noSpecials ? 0 : g.fever > 0 ? 1 : C.SPECIAL_RATE;
+      const roll = rndBag();
+      let special = null;
+      if (roll < rate) special = { idx: Math.floor(rndBag() * 4), kind: C.SPECIAL_KINDS[Math.floor(rndBag() * 4)] };
+      else if (opts.pieceSeed != null) { rndBag(); rndBag(); }   // luôn rút đủ 3 số để chuỗi không lệch theo Fever
       return { type, special };
     }
 
@@ -121,7 +141,7 @@
     }
 
     function holdPiece() {
-      if (!g.canHold) return;
+      if (!g.canHold || g.curses.nohold) return;
       const cur = { type: g.piece.type, special: g.piece.special };   // giữ nguyên thuộc tính đặc biệt
       g.canHold = false;
       if (g.hold) { const h = g.hold; g.hold = cur; spawn(h); } else { g.hold = cur; spawn(); }
@@ -170,10 +190,12 @@
       return true;
     }
 
-    function gameOver() {
-      g.mode = 'over';
-      emit('GAME_OVER', { score: g.score, lines: g.lines, time: g.time });
+    function endGame(result) {
+      if (g.mode === 'over') return;
+      g.mode = 'over'; g.result = result;
+      emit('GAME_OVER', { score: g.score, lines: g.lines, time: played(), result });
     }
+    const gameOver = () => endGame('lose');
 
     function lineCheck() {
       const full = [];
@@ -234,9 +256,14 @@
       g.score += gained;
       const oldLines = g.lines;
       g.lines += removeRows.length;
-      if (g.fever <= 0) g.energy = Math.min(100, g.energy + n * C.ENERGY_PER_LINE + (g.combo - 1) * C.ENERGY_PER_COMBO);
+      if (g.fever <= 0 && !M.noSpecials) g.energy = Math.min(100, g.energy + n * C.ENERGY_PER_LINE + (g.combo - 1) * C.ENERGY_PER_COMBO);
       if (n >= 4) g.stats.quads++;
       emit('LINE_CLEAR', { rows: full, extraRows, count: n, combo: g.combo, gained, quad: n >= 4 });
+      if (M.versus) {                                   // Đấu Với Máy: hàng xóa được đổi thành hàng rác, bù trừ với rác đang chờ
+        let atk = C.ATTACK[Math.min(n, 4)];
+        const cut = Math.min(g.incoming, atk); g.incoming -= cut; atk -= cut;
+        if (atk > 0) emit('ATTACK', { n: atk });
+      }
 
       // Khựng hình + hoạt cảnh xóa hàng, rồi mới gỡ khỏi bảng
       g.clearing = { t: 0, total: C.HITSTOP_MS + C.CLEAR_ANIM_MS, rows: removeRows, mark: Array.from(mark), oldLines };
@@ -248,7 +275,20 @@
       cl.mark.forEach(k => { const [x, y] = k.split(',').map(Number); g.board[y][x] = null; });
       cl.rows.forEach(r => { g.board.splice(r, 1); g.board.unshift(Array(W).fill(null)); });
       g.clearing = null; g.mode = 'play';
+      if (M.goalLines && g.lines >= M.goalLines) return endGame('win');
+      if (M.prefillGarbage && !g.board.some(r => r.some(c => c && c.c === 'garbage'))) return endGame('win');
       afterClear('fever', cl.oldLines);
+    }
+
+    // Dâng n hàng rác (1 lỗ chung). Trả false nếu ván kết thúc
+    function riseGarbage(n, where) {
+      const hole = Math.floor(rnd() * W);
+      for (let i = 0; i < n; i++) {
+        g.board.shift();
+        g.board.push(Array.from({ length: W }, (_, x) => x === hole ? null : { c: 'garbage', s: null }));
+      }
+      emit('GARBAGE_RISE', { hole, rows: n });
+      return !(aboveRedLine() && !topOutRescue(where));
     }
 
     // Các bước sau ClearScore, có thể dừng ở Perk rồi tiếp tục
@@ -263,11 +303,16 @@
       }
       if (stage === 'perk') {
         // So mốc trước/sau để không bỏ lỡ mốc khi xóa nhiều hàng
-        if (oldLines != null && Math.floor(g.lines / C.PERK_EVERY) > Math.floor(oldLines / C.PERK_EVERY)) {
+        if (!M.noPerks && oldLines != null && Math.floor(g.lines / perkEvery()) > Math.floor(oldLines / perkEvery())) {
           const pool = C.PERKS.filter(k => !g.perks[k]);
           if (pool.length) {
             for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
             g.perkOffer = pool.slice(0, 3);
+            if (M.curses) {                              // mỗi thẻ đi kèm một lời nguyền khác nhau (chưa bị dính)
+              const cp = C.CURSES.filter(k => !g.curses[k]);
+              for (let i = cp.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cp[i], cp[j]] = [cp[j], cp[i]]; }
+              g.perkCurse = {}; g.perkOffer.forEach((k, i) => { if (cp[i]) g.perkCurse[k] = cp[i]; });
+            }
             g.mode = 'perk';
             emit('PERK_OFFER', { options: g.perkOffer });
             return;
@@ -276,18 +321,18 @@
         stage = 'garbage';
       }
       if (stage === 'garbage') {
-        if (g.garbagePending && act() >= C.GARBAGE_FROM_ACT) {
+        if (g.garbagePending && garbageOn()) {
           g.garbagePending = false; g.garbageWarned = false;
-          const hole = Math.floor(rnd() * W);
-          g.board.shift();
-          g.board.push(Array.from({ length: W }, (_, x) => x === hole ? null : { c: 'garbage', s: null }));
-          emit('GARBAGE_RISE', { hole });
-          if (aboveRedLine() && !topOutRescue('garbage')) return;
+          if (!riseGarbage(1, 'garbage')) return;
+        }
+        if (g.incoming > 0) {                            // rác do đối thủ gửi sang: dâng một lượt, cùng một lỗ
+          const n = g.incoming; g.incoming = 0;
+          if (!riseGarbage(n, 'versus')) return;
         }
         stage = 'speed';
       }
       if (stage === 'speed') {
-        const lvl = Math.floor(g.time / C.GRAVITY.stepMs);
+        const lvl = Math.floor(g.time / GR.stepMs);
         if (lvl > g.speedLevel) { g.speedLevel = lvl; emit('SPEED_UP', { level: lvl }); }
       }
       if (g.mode === 'play') spawn();
@@ -299,11 +344,12 @@
       if (g.mode === 'clearing') {
         g.clearing.t += dt;
         tickClocks(dt);
+        if (g.mode === 'over') return;
         if (g.clearing.t >= g.clearing.total) finishClear();
         return;
       }
       tickClocks(dt);
-      if (!g.piece) return;
+      if (g.mode === 'over' || !g.piece) return;
       const interval = g.softDrop ? Math.min(C.SOFT_DROP_MS, gravityMs()) : gravityMs();
       if (g.chrono <= 0 || g.softDrop) {
         g.gravAcc += dt;
@@ -322,12 +368,14 @@
       const prevAct = act();
       g.time += dt;
       if (act() !== prevAct) emit('ACT_CHANGE', { act: act() });
-      if (g.fever > 0) { g.fever -= dt; if (g.fever <= 0) { g.fever = 0; emit('FEVER_END'); } }
+      if (M.timeLimit && played() >= M.timeLimit) return endGame('time');
+      if (g.fever > 0 && !M.feverForever) { g.fever -= dt; if (g.fever <= 0) { g.fever = 0; emit('FEVER_END'); } }
       if (g.chrono > 0) { g.chrono -= dt; if (g.chrono <= 0) { g.chrono = 0; emit('CHRONO_END'); } }
-      if (act() >= C.GARBAGE_FROM_ACT && !g.garbagePending) {
+      if (garbageOn() && !g.garbagePending) {
+        const every = garbageEvery();
         g.garbageTimer += dt;
-        if (!g.garbageWarned && g.garbageTimer >= C.GARBAGE_EVERY_MS - C.GARBAGE_WARN_MS) { g.garbageWarned = true; emit('GARBAGE_WARNING'); }
-        if (g.garbageTimer >= C.GARBAGE_EVERY_MS) { g.garbageTimer -= C.GARBAGE_EVERY_MS; g.garbagePending = true; }
+        if (!g.garbageWarned && g.garbageTimer >= every - C.GARBAGE_WARN_MS) { g.garbageWarned = true; emit('GARBAGE_WARNING'); }
+        if (g.garbageTimer >= every) { g.garbageTimer -= every; g.garbagePending = true; }
       }
     }
 
@@ -350,6 +398,8 @@
       if (g.mode !== 'perk' || !g.perkOffer || !g.perkOffer[i]) return false;
       const k = g.perkOffer[i];
       g.perks[k] = true; g.perkOffer = null; g.mode = 'play';
+      const curse = g.perkCurse && g.perkCurse[k]; g.perkCurse = null;
+      if (curse) { g.curses[curse] = true; emit('CURSE', { curse }); }
       emit('PERK_SELECTED', { perk: k });
       afterClear('garbage');
       return true;
@@ -359,22 +409,39 @@
       const p = g.piece;
       return {
         board: g.board, mode: g.mode, score: g.score, lines: g.lines, combo: g.combo,
-        energy: g.energy, fever: g.fever, chrono: g.chrono, time: g.time, act: act(),
+        energy: g.energy, fever: g.fever, chrono: g.chrono, time: played(), act: act(),
+        modeId: g.modeId, result: g.result, goalLines: M.goalLines || null,
+        timeLeft: M.timeLimit ? Math.max(0, M.timeLimit - played()) : null,
+        garbageLeft: M.prefillGarbage ? g.board.filter(r => r.some(c => c && c.c === 'garbage')).length : null,
+        curses: M.curses ? g.curses : null, perkCurse: g.perkCurse, noGhost: g.curses.blind, noHold: g.curses.nohold,
+        incoming: g.incoming,
         next: g.next, hold: g.hold, canHold: g.canHold, perks: g.perks, perkOffer: g.perkOffer,
         clearing: g.clearing, stats: g.stats, speedLevel: g.speedLevel,
         danger: stackHeight() >= C.DANGER_HEIGHT,
-        garbageIn: act() >= C.GARBAGE_FROM_ACT ? Math.max(0, C.GARBAGE_EVERY_MS - g.garbageTimer) : null,
+        garbageIn: garbageOn() ? Math.max(0, garbageEvery() - g.garbageTimer) : null,
         garbagePending: g.garbagePending,
-        piece: p ? { type: p.type, special: p.special, cells: cellsOf(p), ghost: cellsOf(p, p.rot, p.x, ghostY()) } : null
+        piece: p ? { type: p.type, special: p.special, rot: p.rot, x: p.x, y: p.y, cells: cellsOf(p), ghost: cellsOf(p, p.rot, p.x, ghostY()) } : null
       };
     }
 
     function drainEvents() { const e = g.events; g.events = []; return e; }
 
+    // ---------- Khởi tạo theo chế độ ----------
+    g.time = g.t0; g.speedLevel = Math.floor(g.time / GR.stepMs);
+    if (M.feverForever) { g.fever = C.FEVER_MS; emit('FEVER_START'); }
+    if (M.prefillGarbage) {
+      for (let r = H - M.prefillGarbage; r < H; r++) {
+        const hole = Math.floor(rnd() * W);
+        for (let x = 0; x < W; x++) if (x !== hole) g.board[r][x] = { c: 'garbage', s: null };
+      }
+    }
     g.next = takeFromBag();
     spawn();
+    // Nhận hàng rác từ đối thủ / kết thúc ván từ bên ngoài (Đấu Với Máy)
+    const receiveGarbage = n => { if (g.mode !== 'over') g.incoming += n; };
+    const forceEnd = result => endGame(result);
     // Cổng kiểm thử: truy cập trạng thái thô
-    return { update, cmd, choosePerk, drainEvents, view, _g: g, _lock: lock };
+    return { update, cmd, choosePerk, drainEvents, view, receiveGarbage, forceEnd, _g: g, _lock: lock };
   }
 
   const Engine = { create };

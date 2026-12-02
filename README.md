@@ -8,6 +8,10 @@ A Roguelite block-stacking game that runs straight in the browser (plain HTML + 
 | ![Menu](docs/screenshots/menu_desktop.jpg) | ![Gameplay](docs/screenshots/gameplay_desktop.jpg) |
 | **Chọn thẻ / Perk pick** | **Điện thoại / Mobile (EN)** |
 | ![Perk](docs/screenshots/perk_desktop.jpg) | ![Mobile](docs/screenshots/menu_mobile_en.jpg) |
+| **Tay cầm / Gamepad** | **Chế độ / Modes** |
+| ![Gamepad](docs/screenshots/gamepad_mobile.jpg) | ![Modes](docs/screenshots/modes_mobile.jpg) |
+| **Đấu với máy / VS Bot** | |
+| ![Versus](docs/screenshots/versus_mobile.jpg) | |
 
 ## Chơi / Play
 
@@ -28,9 +32,25 @@ A Roguelite block-stacking game that runs straight in the browser (plain HTML + 
 | `P` hoặc `Esc` | Tạm dừng / Pause |
 | `Enter` | Bắt đầu, chơi lại, tiếp tục, kích hoạt thẻ / Start, retry, resume, activate perk |
 | `1` `2` `3` | Chọn thẻ bổ trợ / Pick a perk |
+| `G` | Bật/tắt dự đoán điểm rơi (mặc định tắt) / Toggle landing preview (off by default) |
 
-Trên điện thoại dùng 5 nút dưới màn hình và nút **II** để tạm dừng. On phones use the 5 on-screen buttons and **II** to pause.
+Trên điện thoại dùng **tay cầm** dưới màn hình: chữ thập (← → di chuyển, ↓ rơi nhanh, ↑ thả nhanh), **XOAY**, **NGƯỢC**, **GIỮ**, nút **ĐIỂM RƠI** ở giữa, và nút **II** để tạm dừng. On phones use the on-screen **gamepad**: D-pad (← → move, ↓ soft drop, ↑ hard drop), **ROTATE**, **REVERSE**, **HOLD**, the **GHOST** toggle in the middle, and **II** to pause.
 Màn hình rộng (máy tính) hiển thị bảng phím bên trái; phím sáng lên khi bạn bấm.
+
+## Chế độ chơi / Game modes
+
+Bấm **CHẾ ĐỘ KHÁC** ở menu / press **MORE MODES** on the menu. Bảng xếp hạng riêng từng chế độ / each mode has its own leaderboard.
+
+| Chế độ / Mode | Mô tả / Description |
+|---|---|
+| **Cổ điển / Classic** | Luật gốc / original rules |
+| **Nước Rút / Sprint** | Xóa 40 hàng nhanh nhất / clear 40 lines fastest |
+| **Sinh Tồn / Survival** | Vào thẳng Hồi 3, rác dồn dập (45→20 s) / straight into Act 3, garbage cycle shrinks |
+| **Dọn Rác / Dig** | Xóa 10 hàng rác có sẵn / clear 10 pre-filled garbage rows |
+| **Bão Năng Lượng / Energy Storm** | Fever luôn bật, 2 phút / Fever always on, 2 minutes |
+| **Thử Thách Hàng Ngày / Daily** | Cùng chuỗi gạch cho mọi người trong ngày / same piece sequence for everyone today |
+| **Đánh Đổi / Trade-off** | Thẻ mỗi 10 hàng, mỗi thẻ kèm lời nguyền / a perk every 10 lines, each with a curse |
+| **Đấu Với Máy / VS Bot** | Gửi rác sang máy (Dễ/Thường/Khó) / send garbage to a bot (Easy/Normal/Hard) |
 
 ## Cơ chế / Mechanics
 
@@ -45,7 +65,7 @@ Màn hình rộng (máy tính) hiển thị bảng phím bên trái; phím sáng
 
 ```
 index.html          điểm vào / entry point
-js/                 12 module, mỗi tệp một trách nhiệm (xem MODULES.md)
+js/                 14 module, mỗi tệp một trách nhiệm (xem MODULES.md)
 assets/             ảnh, spritesheet, âm thanh / images, spritesheets, audio
 tests/engine.test.js  kiểm thử luật chơi / game-rule tests
 docs/screenshots/   ảnh minh họa README

@@ -18,6 +18,7 @@
     background: linear-gradient(160deg, rgba(15,23,42,.96), rgba(30,27,75,.94)); border: 3px solid rgba(56,189,248,.55);
     box-shadow: 0 0 60px rgba(56,189,248,.25), inset 0 0 40px rgba(129,140,248,.15); text-align: center; }
   .panel.menu { padding-top: 40px; }
+  .panel { touch-action: pan-y; }              /* cho phép cuộn bảng dài bằng ngón tay (body đang chặn cuộn) */
   .logo { width: 760px; display: block; margin: 0 auto 10px; }
   h2 { font-size: 64px; margin: 0 0 34px; letter-spacing: 2px; color: #e0f2fe; }
   h3 { font-size: 34px; margin: 40px 0 14px; color: #fcd38d; letter-spacing: 1px; }
@@ -41,6 +42,16 @@
   .record { display: inline-block; font-size: 36px; font-weight: 800; color: #1c1917; background: #fcd34d; padding: 10px 30px; border-radius: 999px; }
   .stats { display: grid; grid-template-columns: 1fr auto; gap: 12px 30px; font-size: 32px; text-align: left; margin-bottom: 30px; }
   .stats span { color: #94a3b8; } .stats b { color: #f8fafc; text-align: right; }
+
+  .mode { margin: 0 0 12px; padding: 16px 30px; border-radius: 28px; cursor: pointer; text-align: left; border: 3px solid rgba(56,189,248,.4);
+    background: linear-gradient(160deg, rgba(15,23,42,.9), rgba(30,27,75,.85)); }
+  .mode:hover { border-color: #38bdf8; }
+  .mode h4 { font-size: 38px; margin: 0 0 6px; color: #f8fafc; letter-spacing: 1px; }
+  .mode p { font-size: 26px; margin: 0 0 10px; color: #cbd5e1; line-height: 1.3; }
+  .mode .lang { justify-content: flex-start; margin: 2px 0 10px; }
+  .mode .chip { padding: 10px 24px; font-size: 26px; }
+  .mbest { font-size: 26px; font-weight: 700; color: #fcd38d; }
+  .curse { color: #fca5a5 !important; font-size: 26px !important; margin-top: 8px !important; }
 
   .perk-wrap { width: 900px; text-align: center; }
   .perk-wrap h2 { font-size: 66px; margin-bottom: 10px; }
@@ -105,10 +116,12 @@
 <script src="js/promo.js"></script>
 <script src="js/store.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/bot.js"></script>
 <script src="js/assets.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/director.js"></script>
+<script src="js/pad.js"></script>
 <script src="js/render.js"></script>
 <script src="js/input.js"></script>
 <script src="js/ui.js"></script>
