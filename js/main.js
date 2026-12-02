@@ -21,6 +21,7 @@
     const s = root.Store.get().settings;
     Object.assign(root.Audio2.settings, { sound: s.sound, voice: s.voice, loops: s.loops });
     root.FX.reduced = s.reduced; root.Render.showGhost = !!s.ghost;
+    root.Pad.setLayout(s.padSize, s.hand); root.Input.vibrate = !!s.vibrate; root.Input.layout();
     if (root.I18N.lang !== s.lang) root.I18N.set(s.lang);
     document.documentElement.lang = s.lang;
     if (!s.sound || !s.loops) root.Audio2.stopAll();
@@ -129,6 +130,7 @@
     onLang(l) { root.Store.get().settings.lang = l; root.Store.save(); applySettings(); root.Audio2.sfx('ui_click'); },
     onToggle(k) { const s = root.Store.get().settings; s[k] = !s[k]; root.Store.save(); applySettings(); root.Audio2.sfx('ui_click'); },
     onMode(id) { root.Audio2.sfx('ui_click'); newGame(id); },
+    onSet(k, v) { const s = root.Store.get().settings; s[k] = v; root.Store.save(); applySettings(); root.Audio2.sfx('ui_click'); },
     onBot(l) { root.Store.get().settings.bot = l; root.Store.save(); root.Audio2.sfx('ui_click'); },
     onPerkHover() { root.Audio2.sfx('perk_flip'); },
     onPerk(i) { root.UI.hide(); game.choosePerk(i); root.Audio2.sfx('ui_confirm'); }

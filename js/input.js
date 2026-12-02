@@ -1,8 +1,9 @@
 // ===== MODULE: INPUT — bàn phím + tay cầm cảm ứng (DAS/ARR). Không phụ thuộc engine. Phụ thuộc: PAD =====
-// API: Input.init(stageEl, onCmd) · Input.update(dt) · Input.reset()
+// API: Input.init(stageEl, onCmd) · Input.update(dt) · Input.reset() · Input.layout() · Input.vibrate (bool)
 (function (root) {
   const DAS = 170, ARR = 50;
-  const CONTROLS = { pause: [998, 208, 76, 76] };   // nút "II" trên HUD; các nút còn lại do PAD quản lý
+  const PAUSE = [998, 208, 76, 76];                 // nút "II" trên HUD (toạ độ gốc, trước khi thu nhỏ sân chơi); các nút còn lại do PAD quản lý
+  let pauseEl = null;
   const DIRS = ['left', 'right', 'up', 'down'];
   let send = () => {}, held = { left: null, right: null };
 
@@ -12,8 +13,10 @@
   // ---- Tay cầm: một lớp chạm phủ vùng dưới, theo dõi từng ngón (đa chạm) ----
   const ptr = new Map();                                   // pointerId -> tên nút đang giữ
   const heldBy = name => { for (const v of ptr.values()) if (v === name) return true; return false; };
+  function buzz(ms) { if (Input.vibrate && navigator.vibrate) navigator.vibrate(ms); }
   function padOn(name) {
     root.Pad.setDown(name, true);
+    buzz(name === 'rotate' ? 14 : 8);
     if (name === 'left' || name === 'right') press(name);
     else if (name === 'down') send('softOn');
     else send(name === 'up' ? 'hardDrop' : name);
@@ -27,7 +30,7 @@
   function initPad(stage) {
     const el = document.createElement('div');
     el.id = 'pad';
-    Object.assign(el.style, { position: 'absolute', left: '0', top: root.Pad.TOP + 'px', width: '1080px', height: (2400 - root.Pad.TOP) + 'px', touchAction: 'none' });
+    Object.assign(el.style, { position: 'absolute', left: '0', top: '1700px', width: '1080px', height: '700px', touchAction: 'none' });
     const at = e => {
       const r = stage.getBoundingClientRect();
       return root.Pad.hit((e.clientX - r.left) / r.width * 1080, (e.clientY - r.top) / r.height * 2400);
@@ -77,17 +80,21 @@
         if (DOWN.includes(e.code)) send('softOff');
       });
       root.addEventListener('blur', () => Input.reset());
-      Object.keys(CONTROLS).forEach(k => {
-        const [x, y, w, h] = CONTROLS[k];
-        const b = document.createElement('div');
-        b.className = 'ctl'; b.dataset.ctl = k;
-        Object.assign(b.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-        b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); send(k); });
-        const up = e => { e.preventDefault(); b.classList.remove('down'); };
-        b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
-        stage.appendChild(b);
-      });
+      const b = pauseEl = document.createElement('div');
+      b.className = 'ctl'; b.dataset.ctl = 'pause';
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); send('pause'); });
+      const up = e => { e.preventDefault(); b.classList.remove('down'); };
+      b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+      stage.appendChild(b);
+      Input.layout();
       initPad(stage);
+    },
+    vibrate: true,
+    // Đặt lại vùng bấm nút Pause theo tỉ lệ thu nhỏ của sân chơi; mở rộng 24 px mỗi phía cho dễ bấm
+    layout() {
+      if (!pauseEl) return;
+      const cs = root.Pad.cs, [x, y, w, h] = PAUSE, m = 24;
+      Object.assign(pauseEl.style, { left: (1080 * (1 - cs) / 2 + x * cs - m) + 'px', top: (y * cs - m) + 'px', width: (w * cs + 2 * m) + 'px', height: (h * cs + 2 * m) + 'px' });
     },
     update(dt) {
       ['left', 'right'].forEach(d => {
@@ -98,7 +105,7 @@
     },
     reset() {
       held.left = held.right = null; send('softOff');
-      ptr.clear(); ['left', 'right', 'up', 'down', 'rotate', 'rotateCCW', 'hold', 'ghost'].forEach(n => root.Pad.setDown(n, false));
+      ptr.clear(); ['left', 'right', 'up', 'down', 'rotate', 'hold', 'ghost'].forEach(n => root.Pad.setDown(n, false));
     }
   };
   root.Input = Input;

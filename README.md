@@ -34,7 +34,7 @@ A Roguelite block-stacking game that runs straight in the browser (plain HTML + 
 | `1` `2` `3` | Chọn thẻ bổ trợ / Pick a perk |
 | `G` | Bật/tắt dự đoán điểm rơi (mặc định tắt) / Toggle landing preview (off by default) |
 
-Trên điện thoại dùng **tay cầm** dưới màn hình: chữ thập (← → di chuyển, ↓ rơi nhanh, ↑ thả nhanh), **XOAY**, **NGƯỢC**, **GIỮ**, nút **ĐIỂM RƠI** ở giữa, và nút **II** để tạm dừng. On phones use the on-screen **gamepad**: D-pad (← → move, ↓ soft drop, ↑ hard drop), **ROTATE**, **REVERSE**, **HOLD**, the **GHOST** toggle in the middle, and **II** to pause.
+Trên điện thoại dùng **tay cầm** dưới màn hình: chữ thập (← → di chuyển, ↓ rơi nhanh, ↑ thả nhanh), **XOAY**, **GIỮ**, nút **ĐIỂM RƠI** ở giữa, và nút **II** để tạm dừng; xoay ngược dùng phím `Z` trên bàn phím. Cài đặt có cỡ nút (Vừa/Lớn/Rất lớn, mặc định Lớn), tay cầm trái/phải và rung khi bấm. On phones use the on-screen **gamepad**: D-pad (← → move, ↓ soft drop, ↑ hard drop), **ROTATE**, **HOLD**, the **GHOST** toggle in the middle, and **II** to pause; reverse rotation is the `Z` key. Settings offer button size (Medium/Large/X-Large, default Large), left/right handedness and haptics.
 Màn hình rộng (máy tính) hiển thị bảng phím bên trái; phím sáng lên khi bạn bấm.
 
 ## Chế độ chơi / Game modes

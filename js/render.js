@@ -68,6 +68,8 @@
       ctx.clearRect(0, 0, C.STAGE_W, C.STAGE_H);
       layer('00_backdrop');
       ctx.save(); ctx.translate(sx, sy);
+      ctx.save();                                       // sân chơi thu nhỏ để nhường chỗ cho tay cầm to (Pad.cs)
+      const cs = root.Pad.cs; ctx.translate(C.STAGE_W * (1 - cs) / 2, 0); ctx.scale(cs, cs);
       layer('10_board');
 
       // --- Bảng chơi (cắt theo khung, ẩn 2 hàng trên vạch đỏ) ---
@@ -156,6 +158,7 @@
         const im = img('perk_' + k); if (im) ctx.drawImage(im, ix, 2096, 64, 64);
         ix += 70;
       });
+      ctx.restore();
       root.Pad.draw(ctx, { ghost: Render.showGhost, locked: !!v.noGhost, holdOk: v.canHold && !v.noHold,
         curses: v.curses ? Object.keys(v.curses).filter(k => v.curses[k]).map(k => t('curse_' + k + '_s')) : [] });
       ctx.restore();
@@ -167,7 +170,9 @@
         if (dv) ctx.drawImage(dv, 0, 0); else { ctx.strokeStyle = 'red'; ctx.lineWidth = 40; ctx.strokeRect(0, 0, 1080, 2400); }
         ctx.globalAlpha = 1;
       }
+      ctx.save(); ctx.translate(C.STAGE_W * (1 - cs) / 2, 0); ctx.scale(cs, cs);
       root.FX.draw(ctx, 'top');
+      ctx.restore();
     }
   };
   root.Render = Render;

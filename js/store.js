@@ -4,7 +4,7 @@
 // Cổ điển dùng board/best như bản cũ (không mất dữ liệu cũ); chế độ khác nằm trong boards[mode].
 (function (root) {
   const C = root.CONFIG, KEY = C.STORAGE_KEY;
-  const DEF = () => ({ best: 0, board: [], boards: {}, settings: { lang: 'vi', sound: true, voice: true, loops: true, reduced: false, ghost: false, bot: 'normal' } });
+  const DEF = () => ({ best: 0, board: [], boards: {}, settings: { lang: 'vi', sound: true, voice: true, loops: true, reduced: false, ghost: false, bot: 'normal', padSize: 'L', hand: 'R', vibrate: true } });
   const metricOf = mode => (C.MODES[mode] || C.MODES.classic).metric;
   let mem = null;
   const valueOf = (run, mode) => metricOf(mode) === 'score' ? run.score : run.time;
